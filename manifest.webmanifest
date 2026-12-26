@@ -1,0 +1,23 @@
+{
+  "name": "Flipbook Studio",
+  "short_name": "Flipbook",
+  "description": "Minimalist hand-drawn flipbook animation studio with onion skin, multi-layer support, and watermark-free local GIF/Video export.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eeebe3",
+  "theme_color": "#eeebe3",
+  "icons": [
+    {
+      "src": "./icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eeebe3">
+  <meta name="description" content="Flipbook Studio — minimalist hand-drawn flipbook animation with onion skin, multi-layer support, and watermark-free local GIF/Video export.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Flipbook Studio">
+  <meta property="og:description" content="Minimalist hand-drawn flipbook animation with onion skin, multi-layer support, and watermark-free local GIF/Video export.">
+  <title>Flipbook Studio</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./gif.js"></script>
+  <script defer src="./sample.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="3" width="14" height="14" rx="2.5" opacity=".35"/>
+            <rect x="4" y="6" width="14" height="15" rx="2.5" fill="var(--surface)"/>
+            <path d="M8 17h6"/>
+            <circle cx="11.5" cy="12" r="2.5" fill="#c84b31" stroke="none"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <strong id="appTitle" data-text="appTitle">Flipbook Studio</strong>
+          <small class="brand-meta" dir="ltr"><span id="version">v001 · Beta</span> · <span class="author-tag">by TaiOne</span></small>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="action-group" role="group" aria-label="History">
+          <button id="undoBtn" type="button" class="icon-btn" title="Undo" data-ui-title="undo" data-ui-aria="undo" aria-label="Undo" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          </button>
+          <button id="redoBtn" type="button" class="icon-btn" title="Redo" data-ui-title="redo" data-ui-aria="redo" aria-label="Redo" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          </button>
+        </div>
+
+        <button id="projectBtn" type="button" class="ghost-btn" data-ui="project">Project</button>
+        <button id="exportBtn" type="button" class="primary-btn" data-ui="export">Export</button>
+
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Drawing Tools Rail -->
+      <aside class="tool-rail" aria-label="Tools">
+        <div class="tool-buttons" role="group" aria-label="Drawing tools">
+          <button id="toolPen" type="button" class="tool-btn active" data-tool="pen" data-ui-title="toolPen" data-ui-aria="toolPen" title="Pen (B)" aria-label="Pen (B)" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="1.5"/></svg>
+          </button>
+          <button id="toolPencil" type="button" class="tool-btn" data-tool="pencil" data-ui-title="toolPencil" data-ui-aria="toolPencil" title="Pencil (P)" aria-label="Pencil (P)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="M15 5l4 4"/></svg>
+          </button>
+          <button id="toolMarker" type="button" class="tool-btn" data-tool="marker" data-ui-title="toolMarker" data-ui-aria="toolMarker" title="Marker (M)" aria-label="Marker (M)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+          </button>
+          <button id="toolEraser" type="button" class="tool-btn" data-tool="eraser" data-ui-title="toolEraser" data-ui-aria="toolEraser" title="Eraser (E)" aria-label="Eraser (E)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h10"/><path d="M5.5 13.5l8-8a2.1 2.1 0 0 1 3 0l3 3a2.1 2.1 0 0 1 0 3l-8 8a2 2 0 0 1-1.4.6H8.5l-3-3a2.1 2.1 0 0 1 0-3Z"/></svg>
+          </button>
+          <button id="toolFill" type="button" class="tool-btn" data-tool="fill" data-ui-title="toolFill" data-ui-aria="toolFill" title="Fill (G)" aria-label="Fill (G)" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L19 11Z"/><path d="M5 2l5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 2-3.5 2-3.5s2 1.9 2 3.5Z"/></svg>
+          </button>
+        </div>
+
+        <div class="tool-sep" aria-hidden="true"></div>
+
+        <div class="color-panel">
+          <div class="swatch-grid" id="swatches" role="group" aria-label="Ink colors"></div>
+          <label class="color-picker-wrap" title="Color" data-ui-title="color">
+            <input id="colorPicker" type="color" value="#232629" data-ui-aria="color" aria-label="Color">
+            <span id="colorPreview" class="color-preview"></span>
+          </label>
+        </div>
+
+        <div class="tool-sep" aria-hidden="true"></div>
+
+        <div class="size-control">
+          <div class="size-preview-wrap" aria-hidden="true">
+            <span id="brushDot" class="brush-dot"></span>
+          </div>
+          <input id="brushSize" type="range" min="1" max="42" value="6" data-ui-aria="size" aria-label="Size">
+          <span id="brushSizeLabel" class="metric" dir="ltr">6</span>
+        </div>
+
+        <div class="tool-sep" aria-hidden="true"></div>
+
+        <button id="clearCellBtn" type="button" class="tool-btn danger-subtle" data-ui-title="clearCell" data-ui-aria="clearCell" title="Clear layer" aria-label="Clear layer">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
+      </aside>
+
+      <!-- Center Light Table Stage -->
+      <section class="stage-area" aria-label="Canvas stage">
+        <div class="stage-viewport" id="stageViewport">
+          <div class="paper-frame" id="paperFrame">
+            <div class="peg-bar" aria-hidden="true">
+              <span></span><span class="peg-center"></span><span></span>
+            </div>
+            <div class="canvas-stack" id="canvasStack">
+              <canvas id="stageCanvas" width="640" height="480"></canvas>
+              <canvas id="strokeCanvas" width="640" height="480" aria-label="Drawing canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-hud" dir="ltr">
+          <div class="zoom-pill">
+            <button id="zoomOutBtn" type="button" class="hud-btn" data-ui-title="zoomOut" data-ui-aria="zoomOut" aria-label="Zoom out">−</button>
+            <button id="zoomResetBtn" type="button" class="hud-btn metric" data-ui-title="zoomReset" data-ui-aria="zoomReset" aria-label="Reset zoom">100%</button>
+            <button id="zoomInBtn" type="button" class="hud-btn" data-ui-title="zoomIn" data-ui-aria="zoomIn" aria-label="Zoom in">+</button>
+          </div>
+          <span class="stage-dim metric" id="stageDim">640×480</span>
+        </div>
+      </section>
+
+      <!-- Right Inspector (Desktop docked, Mobile drawer) -->
+      <aside class="inspector" id="inspectorPanel" aria-label="Layers and Onion Skin">
+        <div class="inspector-mobile-head">
+          <strong data-ui="layers">Layers</strong>
+          <button id="closeInspectorBtn" type="button" class="icon-btn" data-ui-aria="close" aria-label="Close">×</button>
+        </div>
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <h2 data-ui="layers">Layers</h2>
+            <div class="mini-actions">
+              <button id="addLayerBtn" type="button" class="mini-btn" data-ui-title="addLayer" data-ui-aria="addLayer" title="Add layer" aria-label="Add layer">+</button>
+              <button id="dupLayerBtn" type="button" class="mini-btn" data-ui-title="dupLayer" data-ui-aria="dupLayer" title="Duplicate layer" aria-label="Duplicate layer">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button id="mergeLayerBtn" type="button" class="mini-btn" data-ui-title="mergeDown" data-ui-aria="mergeDown" title="Merge down" aria-label="Merge down">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
+              </button>
+              <button id="layerUpBtn" type="button" class="mini-btn" data-ui-title="layerUp" data-ui-aria="layerUp" title="Move up" aria-label="Move up">↑</button>
+              <button id="layerDownBtn" type="button" class="mini-btn" data-ui-title="layerDown" data-ui-aria="layerDown" title="Move down" aria-label="Move down">↓</button>
+              <button id="delLayerBtn" type="button" class="mini-btn danger-subtle" data-ui-title="delLayer" data-ui-aria="delLayer" title="Delete layer" aria-label="Delete layer">×</button>
+            </div>
+          </div>
+
+          <ul id="layerList" class="layer-list"></ul>
+
+          <label class="slider-row">
+            <span data-ui="layerOpacity">Opacity</span>
+            <input id="layerOpacity" type="range" min="0" max="100" value="100">
+            <span id="layerOpacityLabel" class="metric" dir="ltr">100%</span>
+          </label>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <h2 data-ui="onionTitle">Onion skin</h2>
+            <button id="onionToggleBtn" type="button" class="pill-toggle active" data-ui-title="onionEnable" aria-pressed="true">ON</button>
+          </div>
+
+          <div class="stepper-grid">
+            <label class="stepper-item">
+              <span class="dot-label"><i class="onion-dot prev"></i><span data-ui="onionPrev">Prev (red)</span></span>
+              <select id="onionPrevSelect" aria-label="Previous onion frames">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+            <label class="stepper-item">
+              <span class="dot-label"><i class="onion-dot next"></i><span data-ui="onionNext">Next (blue)</span></span>
+              <select id="onionNextSelect" aria-label="Next onion frames">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="slider-row">
+            <span data-ui="onionOpacity">Ghost opacity</span>
+            <input id="onionOpacity" type="range" min="10" max="75" value="32">
+            <span id="onionOpacityLabel" class="metric" dir="ltr">32%</span>
+          </label>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-head">
+            <h2 data-ui="stageTitle">Light table</h2>
+            <button id="gridToggleBtn" type="button" class="pill-toggle" aria-pressed="false" data-ui="gridToggle">Grid guide</button>
+          </div>
+          <div class="paper-row">
+            <span data-ui="paperColor">Paper</span>
+            <div class="paper-swatches" role="group" aria-label="Paper color">
+              <button id="paperWhiteBtn" type="button" class="paper-chip" data-paper="#ffffff" data-ui-title="paperWhite" title="White" aria-label="White" style="--chip:#ffffff"></button>
+              <button id="paperCreamBtn" type="button" class="paper-chip active" data-paper="#fbf7ec" data-ui-title="paperCream" title="Cream" aria-label="Cream" style="--chip:#fbf7ec"></button>
+              <button id="paperNewsBtn" type="button" class="paper-chip" data-paper="#ece6d8" data-ui-title="paperNews" title="Newsprint" aria-label="Newsprint" style="--chip:#ece6d8"></button>
+              <button id="paperClearBtn" type="button" class="paper-chip checker" data-paper="transparent" data-ui-title="paperTransparent" title="Transparent" aria-label="Transparent"></button>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Bottom Timeline Bar -->
+    <footer class="timeline-bar" aria-label="Timeline">
+      <div class="timeline-controls">
+        <div class="transport-group" dir="ltr">
+          <button id="prevFrameBtn" type="button" class="icon-btn" data-ui-title="prevFrame" data-ui-aria="prevFrame" title="Previous frame" aria-label="Previous frame">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 20L9 12l10-8v16z"/><path d="M5 19V5"/></svg>
+          </button>
+          <button id="playBtn" type="button" class="play-btn" data-ui-title="play" data-ui-aria="play" title="Play (Space)" aria-label="Play (Space)" aria-pressed="false">
+            <svg id="playIcon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 4l15 8-15 8V4z"/></svg>
+            <svg id="pauseIcon" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" hidden><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>
+          </button>
+          <button id="nextFrameBtn" type="button" class="icon-btn" data-ui-title="nextFrame" data-ui-aria="nextFrame" title="Next frame" aria-label="Next frame">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 8-10 8V4z"/><path d="M19 5v14"/></svg>
+          </button>
+          <span id="frameCounter" class="frame-counter metric">03 / 12</span>
+        </div>
+
+        <div class="rate-group">
+          <button id="loopBtn" type="button" class="chip-btn active" aria-pressed="true" data-ui="loop">Loop</button>
+          <label class="fps-wrap">
+            <span data-ui="fps">FPS</span>
+            <select id="fpsSelect" class="metric" aria-label="FPS">
+              <option value="2">2</option>
+              <option value="4">4</option>
+              <option value="6">6</option>
+              <option value="8" selected>8</option>
+              <option value="10">10</option>
+              <option value="12">12</option>
+              <option value="15">15</option>
+              <option value="18">18</option>
+              <option value="24">24</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="frame-actions">
+          <button id="addFrameBtn" type="button" class="chip-btn accent-soft" data-ui="addFrame">Add</button>
+          <button id="dupFrameBtn" type="button" class="chip-btn" data-ui="dupFrame">Duplicate</button>
+          <button id="moveLeftBtn" type="button" class="icon-btn small-icon" data-ui-title="moveFrameLeft" data-ui-aria="moveFrameLeft" title="Move left" aria-label="Move left">←</button>
+          <button id="moveRightBtn" type="button" class="icon-btn small-icon" data-ui-title="moveFrameRight" data-ui-aria="moveFrameRight" title="Move right" aria-label="Move right">→</button>
+          <button id="delFrameBtn" type="button" class="chip-btn danger-subtle" data-ui="delFrame">Delete</button>
+          <button id="mobileOnionBtn" type="button" class="chip-btn mobile-only active" aria-pressed="true" data-ui="onion">Onion</button>
+          <button id="mobileLayersBtn" type="button" class="chip-btn mobile-only" aria-expanded="false" data-ui="layers">Layers</button>
+        </div>
+      </div>
+
+      <div id="filmstrip" class="filmstrip" role="listbox" aria-label="Frames"></div>
+    </footer>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+
+  <!-- Export Dialog -->
+  <dialog id="exportDialog" class="modal-dialog" aria-labelledby="exportHeading">
+    <form method="dialog" class="modal-head">
+      <h2 id="exportHeading" data-ui="exportTitle">Export animation</h2>
+      <button id="closeExportBtn" type="submit" class="icon-btn" data-ui-aria="close" aria-label="Close">×</button>
+    </form>
+    <div class="export-badge" data-ui="exportBadge">No watermark · 100% local</div>
+
+    <div class="format-tabs" role="tablist">
+      <button id="tabGifBtn" type="button" role="tab" class="tab-btn active" aria-selected="true" data-ui="tabGif">GIF</button>
+      <button id="tabVideoBtn" type="button" role="tab" class="tab-btn" aria-selected="false" data-ui="tabVideo">Video</button>
+      <button id="tabPngBtn" type="button" role="tab" class="tab-btn" aria-selected="false" data-ui="tabPng">PNG</button>
+    </div>
+
+    <div id="paneGif" class="tab-pane">
+      <label class="field-row">
+        <span data-ui="gifScale">Scale</span>
+        <select id="gifScaleSelect">
+          <option value="1" selected>100%</option>
+          <option value="0.75">75%</option>
+          <option value="0.5">50%</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span data-ui="gifLoop">Loop</span>
+        <select id="gifLoopSelect">
+          <option value="0" selected data-ui="loopForever">Forever</option>
+          <option value="1" data-ui="loopOnce">Once</option>
+        </select>
+      </label>
+      <label class="field-row">
+        <span data-ui="gifBg">Background</span>
+        <select id="gifBgSelect">
+          <option value="paper" selected data-ui="bgPaper">Paper color</option>
+          <option value="transparent" data-ui="bgClear">Transparent</option>
+        </select>
+      </label>
+      <button id="doExportGifBtn" type="button" class="primary-btn full-btn" data-ui="exportGifBtn">Generate &amp; Download GIF</button>
+    </div>
+
+    <div id="paneVideo" class="tab-pane" hidden>
+      <div class="field-row">
+        <span data-ui="videoFormat">Detected format</span>
+        <strong id="videoFormatLabel" class="metric" dir="ltr">—</strong>
+      </div>
+      <label class="field-row">
+        <span data-ui="videoLoops">Repeat clips</span>
+        <select id="videoLoopsSelect">
+          <option value="1">1×</option>
+          <option value="2" selected>2×</option>
+          <option value="3">3×</option>
+        </select>
+      </label>
+      <p id="videoNoteText" class="muted-note" data-ui="videoNote"></p>
+      <button id="doExportVideoBtn" type="button" class="primary-btn full-btn" data-ui="exportVideoBtn">Record &amp; Download Video</button>
+    </div>
+
+    <div id="panePng" class="tab-pane" hidden>
+      <label class="field-row">
+        <span data-ui="pngBg">Background</span>
+        <select id="pngBgSelect">
+          <option value="paper" selected data-ui="bgPaper">Paper color</option>
+          <option value="transparent" data-ui="bgClear">Transparent</option>
+        </select>
+      </label>
+      <div class="btn-stack">
+        <button id="doExportPngBtn" type="button" class="primary-btn full-btn" data-ui="pngCurrentBtn">Current Frame PNG</button>
+        <button id="doExportSheetBtn" type="button" class="ghost-btn full-btn" data-ui="pngSheetBtn">All Frames Sprite Sheet</button>
+      </div>
+    </div>
+
+    <div id="exportProgressWrap" class="progress-wrap" hidden>
+      <progress id="exportProgress" max="100" value="0"></progress>
+      <span id="exportStatus" class="muted-note" role="status"></span>
+    </div>
+
+    <div id="exportResultWrap" class="result-wrap" hidden>
+      <img id="exportPreviewImg" alt="Export preview" hidden>
+      <div class="result-meta">
+        <span id="exportResultText" class="metric"></span>
+        <a id="exportDownloadLink" class="primary-btn" download="flipbook.gif" data-ui="downloadAgain">Download file</a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Project & Backup Dialog -->
+  <dialog id="projectDialog" class="modal-dialog" aria-labelledby="projectHeading">
+    <form method="dialog" class="modal-head">
+      <h2 id="projectHeading" data-ui="projectTitle">Project &amp; backup</h2>
+      <button id="closeProjectBtn" type="submit" class="icon-btn" data-ui-aria="close" aria-label="Close">×</button>
+    </form>
+    <p class="muted-note" data-ui="backupNote"></p>
+    <div class="btn-stack">
+      <button id="saveBackupBtn" type="button" class="primary-btn full-btn" data-ui="saveBackupBtn">Download JSON backup</button>
+      <button id="loadBackupBtn" type="button" class="ghost-btn full-btn" data-ui="loadBackupBtn">Open JSON backup</button>
+      <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
+      <button id="loadDemoBtn" type="button" class="ghost-btn full-btn" data-ui="loadDemoBtn">Load sample animation</button>
+    </div>
+
+    <hr class="modal-hr">
+    <h3 data-ui="newCanvasTitle">Start blank canvas</h3>
+    <label class="field-row">
+      <select id="presetSelect" class="full-select" aria-label="Canvas size preset">
+        <option value="640x480" selected data-ui="preset43">4:3 Standard (640×480)</option>
+        <option value="640x360" data-ui="preset169">16:9 Wide (640×360)</option>
+        <option value="512x512" data-ui="preset11">1:1 Square (512×512)</option>
+        <option value="360x640" data-ui="preset916">9:16 Vertical (360×640)</option>
+      </select>
+    </label>
+    <button id="newCanvasBtn" type="button" class="ghost-btn full-btn danger-subtle" data-ui="newCanvasBtn">Create new project</button>
+  </dialog>
+
+  <!-- Standard webapp-kit Help Dialog -->
+  <dialog id="helpDialog" class="modal-dialog" aria-labelledby="guide">
+    <form method="dialog" class="modal-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="muted-note" data-ui="privacyNote"></p>
+    <p class="muted-note" data-ui="betaNote"></p>
+    <h3 data-ui="shortcutsTitle">Keyboard shortcuts</h3>
+    <p class="muted-note" data-ui="shortcutsBody"></p>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="flipbook-anim.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=flipbook-anim&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
