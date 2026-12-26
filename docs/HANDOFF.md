@@ -97,3 +97,11 @@ node ../webapp-kit/tools/stability-smoke.mjs flipbook-anim
 - Beta 期工具 UI 僅先完成 `en` 與 `zh-TW`；其餘 16 語系退回英文，轉正前需補齊並通過 Persona QA。
 - `localStorage` 受限於瀏覽器配額（約 5 MB），大量高解析畫格會提示改用 JSON 備份下載。
 - 下一步：由「**GH 發布員**」接手單線建倉、推送 `main`、啟用 Pages、線上驗收並投遞 `directory-queue` 同步公開目錄。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T14:29:18.754Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/flipbook-anim（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/flipbook-anim/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs flipbook-anim --sync --queue` 投遞至 `webApps` 待合批收錄。
