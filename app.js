@@ -34,8 +34,71 @@ const language = el('language');
 const helpDialog = el('helpDialog');
 const exportDialog = el('exportDialog');
 const projectDialog = el('projectDialog');
+const renameLayerDialog = el('renameLayerDialog');
+const confirmDialog = el('confirmDialog');
 const toast = el('toast');
 let toastTimer = 0;
+let lastExportBlob = null;
+let lastExportFilename = 'flipbook.gif';
+let renameTargetLayerId = null;
+let confirmResolver = null;
+
+function openConfirmDialog(message, okLabel) {
+  return new Promise(resolve => {
+    confirmResolver = resolve;
+    el('confirmMessage').textContent = message;
+    el('confirmOkBtn').textContent = okLabel || ui('confirmOk');
+    confirmDialog.showModal();
+  });
+}
+
+function finishConfirm(result) {
+  if (confirmDialog.open) confirmDialog.close();
+  const r = confirmResolver;
+  confirmResolver = null;
+  if (r) r(result);
+}
+
+function openRenameLayerDialog(layer) {
+  renameTargetLayerId = layer.id;
+  const input = el('renameLayerInput');
+  input.value = layer.name;
+  renameLayerDialog.showModal();
+  input.focus();
+  input.select();
+}
+
+async function shareAppOrFile(useExportFile) {
+  const shareUrl = /^https?:$/.test(location.protocol)
+    ? location.origin + location.pathname
+    : 'https://peterkuo.github.io/flipbook-anim/';
+  const title = messages[activeLang()]?.appTitle || 'Flipbook Studio';
+  if (useExportFile && lastExportBlob && typeof navigator.share === 'function') {
+    try {
+      const file = new File([lastExportBlob], lastExportFilename, { type: lastExportBlob.type || 'application/octet-stream' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ title, files: [file] });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast(ui('shareCopiedToast'));
+  } catch {
+    showToast(shareUrl, 3200);
+  }
+}
 
 function activeLang() {
   return choice || detectLanguage(navigator.languages, navigator.language);
@@ -705,13 +768,7 @@ function renderLayerList() {
       renderLayerList();
     };
     li.ondblclick = () => {
-      const nextName = window.prompt(ui('layerName'), layer.name);
-      if (nextName && nextName.trim()) {
-        pushUndoSnapshot();
-        layer.name = nextName.trim().slice(0, 40);
-        renderLayerList();
-        markDirty();
-      }
+      openRenameLayerDialog(layer);
     };
 
     const thumb = document.createElement('canvas');
@@ -1480,6 +1537,8 @@ function formatBytes(bytes) {
 
 function showExportResult(blob, filename, previewable) {
   if (lastExportUrl) URL.revokeObjectURL(lastExportUrl);
+  lastExportBlob = blob;
+  lastExportFilename = filename;
   lastExportUrl = URL.createObjectURL(blob);
   const link = el('exportDownloadLink');
   link.setAttribute('href', lastExportUrl);
@@ -1849,8 +1908,32 @@ el('backupFileInput').onchange = e => {
   e.target.value = '';
   restoreBackupFile(file);
 };
-el('loadDemoBtn').onclick = () => {
-  if (!window.confirm(ui('confirmDemo'))) return;
+el('helpShareBtn').onclick = () => shareAppOrFile(false);
+el('shareBtn').onclick = () => shareAppOrFile(true);
+el('renameLayerForm').onsubmit = e => {
+  e.preventDefault();
+  const nextName = el('renameLayerInput').value.trim().slice(0, 40);
+  const target = project.layers.find(l => l.id === renameTargetLayerId);
+  renameTargetLayerId = null;
+  renameLayerDialog.close();
+  if (target && nextName && nextName !== target.name) {
+    pushUndoSnapshot();
+    target.name = nextName;
+    renderLayerList();
+    markDirty();
+  }
+};
+el('renameLayerCancelBtn').onclick = () => {
+  renameTargetLayerId = null;
+  renameLayerDialog.close();
+};
+el('confirmOkBtn').onclick = () => finishConfirm(true);
+el('confirmCancelBtn').onclick = () => finishConfirm(false);
+confirmDialog.addEventListener('close', () => {
+  if (confirmResolver) finishConfirm(false);
+});
+el('loadDemoBtn').onclick = async () => {
+  if (!(await openConfirmDialog(ui('confirmDemo'), ui('loadDemoBtn')))) return;
   stopPlayback();
   pushUndoSnapshot();
   project = createSampleProject(uid);
@@ -1859,8 +1942,8 @@ el('loadDemoBtn').onclick = () => {
   markDirty();
   projectDialog.close();
 };
-el('newCanvasBtn').onclick = () => {
-  if (!window.confirm(ui('confirmNew'))) return;
+el('newCanvasBtn').onclick = async () => {
+  if (!(await openConfirmDialog(ui('confirmNew'), ui('newCanvasBtn')))) return;
   const [w, h] = el('presetSelect').value.split('x').map(Number);
   stopPlayback();
   pushUndoSnapshot();
@@ -1874,7 +1957,7 @@ el('newCanvasBtn').onclick = () => {
 // Keyboard shortcuts (ignored when typing in inputs or modal open)
 document.addEventListener('keydown', e => {
   if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-  if (helpDialog.open || exportDialog.open || projectDialog.open) return;
+  if (helpDialog.open || exportDialog.open || projectDialog.open || renameLayerDialog.open || confirmDialog.open) return;
 
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z') {

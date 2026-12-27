@@ -154,8 +154,15 @@ button:disabled {
 }
 
 .action-group {
-  display: flex;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+}
+.tool-rail .action-group .tool-btn {
+  width: 30px;
+  height: 36px;
+  min-width: 30px;
+  min-height: 36px;
 }
 
 .icon-btn {
@@ -282,21 +289,35 @@ button:disabled {
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
+  gap: 0;
 }
 .swatch-btn {
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-  min-height: 22px;
-  padding: 0;
+  position: relative;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 5px;
   border-radius: 50%;
-  border: 2px solid #00000018;
-  background: var(--swatch);
+  border: 0;
+  background: transparent;
 }
-.swatch-btn.active {
+.swatch-btn::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 2px solid #0000001c;
+  box-sizing: border-box;
+}
+.swatch-btn:hover:not(:disabled) {
+  background: transparent;
+}
+.swatch-btn.active::before {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--accent);
 }
 
 .color-picker-wrap {
@@ -1054,6 +1075,58 @@ dialog p {
   flex-wrap: wrap;
   font-size: 0.84rem;
 }
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.help-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.lang-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.lang-row #language {
+  min-width: 8.5rem;
+  max-width: 12rem;
+}
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.dialog-actions button {
+  min-height: 44px;
+  padding: 6px 16px;
+}
+.danger-btn {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.danger-btn:hover:not(:disabled) {
+  background: #8c2e22;
+}
 
 /* webapp-kit Help dialog styles */
 #offline {
@@ -1187,16 +1260,27 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
   .tool-rail {
     order: 2;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
-    padding: 6px 8px;
-    gap: 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
+    justify-content: space-between;
+    padding: 6px;
+    gap: 4px;
+    overflow: visible;
+  }
+  .tool-rail .action-group {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .tool-rail .action-group .tool-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
   .tool-buttons {
     flex-direction: row;
-    gap: 4px;
+    gap: 2px;
     flex-shrink: 0;
   }
   .tool-btn {
@@ -1204,24 +1288,54 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     height: 44px;
   }
   .tool-sep {
-    width: 1px;
-    height: 30px;
+    display: none;
   }
   .color-panel {
     flex-direction: row;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0;
   }
   .swatch-grid {
     display: flex;
-    gap: 5px;
+    flex-wrap: wrap;
+    gap: 0;
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+  .swatch-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 10px;
+  }
+  .color-picker-wrap {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
   }
   .size-control {
     flex-direction: row;
+    align-items: center;
     width: auto;
-    flex-shrink: 0;
+    flex: 1 1 180px;
+    gap: 6px;
+    padding-inline: 2px;
   }
   #brushSize {
-    width: 72px;
+    width: 0;
+    flex: 1 1 auto;
+    min-width: 80px;
+    min-height: 44px;
+  }
+  #clearCellBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   /* Inspector becomes slide-up drawer on mobile */
@@ -1253,19 +1367,33 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
 
 /* Narrow Phone (≤ 600px) */
 @media (max-width: 600px) {
+  body {
+    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+  }
   .topbar {
-    padding: 6px 8px;
+    padding: 4px 8px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .brand-mark {
+    display: none;
+  }
+  .brand-group {
+    min-width: 0;
+    flex: 1 1 auto;
     gap: 6px;
   }
   .brand-text strong {
-    font-size: 0.94rem;
+    font-size: 0.9rem;
   }
   .brand-meta {
-    font-size: 0.72rem;
+    font-size: 0.68rem;
   }
   .topbar-actions {
-    width: 100%;
-    justify-content: space-between;
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
     gap: 4px;
   }
   .topbar-actions button, .topbar-actions select {
@@ -1279,14 +1407,21 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     padding: 6px 10px;
     font-size: 0.84rem;
   }
-  #language {
-    min-width: 0;
-    flex: 1 1 88px;
-    max-width: 124px;
-    font-size: 0.82rem;
+  .tool-rail .tool-btn,
+  .tool-rail .action-group .tool-btn,
+  .swatch-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .swatch-btn {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
   }
   .stage-area {
-    min-height: 260px;
+    min-height: 250px;
   }
   .timeline-bar {
     padding: 6px 8px;
@@ -1301,10 +1436,16 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
   .rate-group, .frame-actions {
     gap: 4px;
   }
+  .play-btn {
+    height: 44px;
+  }
   .chip-btn {
-    min-height: 40px;
+    min-height: 44px;
     padding: 4px 9px;
     font-size: 0.78rem;
+  }
+  #fpsSelect {
+    min-height: 44px;
   }
   .frame-card {
     width: 78px;
