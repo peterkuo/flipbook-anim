@@ -430,27 +430,140 @@ function redo() {
   markDirty();
 }
 
-function scheduleAutoSave() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(projectStorageKey, JSON.stringify(project));
-    } catch {
-      showToast(ui('quotaToast'), 3200);
-    }
-  }, 450);
+let baseRaw = null;
+let storageAvailable = false;
+let damaged = false;
+let savePending = false;
+let unsaved = false;
+let stale = false;
+let lastWrite = null;
+const settle = () => new Promise(resolve => setTimeout(resolve, 15));
+
+function warnStorage() {
+  unsaved = true;
+  showToast(ui('saveFailed'), 5200);
 }
+
+function showCopies() {
+  const box = el('conflictCopies');
+  box.replaceChildren();
+  try {
+    const raw = localStorage.getItem(projectStorageKey);
+    const copies = raw ? JSON.parse(raw).conflicts : null;
+    box.hidden = !Array.isArray(copies) || !copies.length;
+    if (box.hidden) return;
+    const note = document.createElement('p');
+    note.textContent = ui('copyHint');
+    box.append(note);
+    for (const [i, copy] of copies.entries()) {
+      const data = sanitizeProject(copy);
+      if (!data) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'ghost-btn full-btn';
+      button.textContent = ui('copyBackup') + ' ' + (i + 1) + ' · ' + data.frames.length + ' × ' + data.layers.length;
+      button.onclick = () => downloadBackupJson(data);
+      box.append(button);
+    }
+  } catch { showToast(t('storageWarn')); }
+}
+
+function saveSnapshot() {
+  try {
+    const raw = localStorage.getItem(projectStorageKey);
+    if (!raw && (baseRaw || stale)) { warnStorage(); return; }
+    const disk = raw && !(damaged && raw === baseRaw) ? JSON.parse(raw) : null;
+    const previous = disk && sanitizeProject(disk);
+    if (disk && !previous) { warnStorage(); return; }
+    const copies = Array.isArray(disk?.conflicts) ? disk.conflicts.slice() : [];
+    const changed = raw !== baseRaw && previous &&
+      JSON.stringify(previous) !== JSON.stringify(sanitizeProject(project));
+    // A frame and its layer planes are one unit. Keep both complete
+    // projects instead of combining incompatible layer and frame indices.
+    if (changed) copies.unshift(previous);
+    const revision = crypto.randomUUID();
+    const parent = disk?.revision || '';
+    const next = JSON.stringify({ ...project, revision, parent, conflicts: copies });
+    localStorage.setItem(projectStorageKey, next);
+    lastWrite = { revision, parent, base: baseRaw };
+    baseRaw = next;
+    unsaved = stale = damaged = false;
+    if (changed) {
+      showToast(ui('copySaved'), 5000);
+      if (projectDialog.open) showCopies();
+    }
+  } catch { warnStorage(); }
+}
+
+async function flushProject() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (savePending) return;
+  if (!navigator.locks?.request || !storageAvailable) { warnStorage(); return; }
+  savePending = true;
+  try {
+    await navigator.locks.request(projectStorageKey, async () => {
+      // Renderer storage events can trail the Web Lock handoff.
+      await settle();
+      saveSnapshot();
+      await settle();
+    });
+  } catch { warnStorage(); }
+  finally {
+    savePending = false;
+    if (unsaved && !saveTimer && retryPending) {
+      retryPending = false;
+      scheduleAutoSave();
+    }
+  }
+}
+
+let retryPending = false;
+function scheduleAutoSave() {
+  unsaved = true;
+  retryPending = savePending;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushProject, 450);
+}
+
+window.addEventListener('storage', event => {
+  if (event.key !== projectStorageKey && event.key !== null) return;
+  try {
+    if (event.newValue !== localStorage.getItem(projectStorageKey) || event.newValue === baseRaw) return;
+    const own = lastWrite;
+    lastWrite = null;
+    stale = true;
+    if (projectDialog.open) showCopies();
+    showToast(ui('tabChanged'), 4200);
+    if (!own || !event.newValue) return;
+    const incoming = JSON.parse(event.newValue);
+    if (incoming.revision && incoming.revision !== own.revision && incoming.parent === own.parent) {
+      baseRaw = own.base;
+      scheduleAutoSave();
+    }
+  } catch { warnStorage(); }
+});
+
+window.addEventListener('beforeunload', event => {
+  if (!unsaved) return;
+  event.preventDefault();
+  event.returnValue = true;
+});
+
+
 
 function loadInitialProject() {
   try {
-    const raw = localStorage.getItem(projectStorageKey);
-    if (raw) {
-      const parsed = sanitizeProject(JSON.parse(raw));
+    baseRaw = localStorage.getItem(projectStorageKey);
+    storageAvailable = true;
+    if (baseRaw) {
+      const parsed = sanitizeProject(JSON.parse(baseRaw));
       if (parsed) return parsed;
+      damaged = true;
     }
   } catch {
-    // Self-heal corrupted saved state silently and fall back to sample animation
-    try { localStorage.removeItem(projectStorageKey); } catch {}
+    // Only replace damaged data on an edit if the stored bytes still match.
+    damaged = storageAvailable;
   }
   return createSampleProject(uid);
 }
@@ -1717,11 +1830,11 @@ async function exportSpriteSheet() {
 }
 
 // ---------- Project JSON Backup / Restore / New ----------
-function downloadBackupJson() {
+function downloadBackupJson(data = project) {
   const payload = JSON.stringify({
     app: 'flipbook-anim',
     exportedAt: new Date().toISOString(),
-    project
+    project: data
   });
   const blob = new Blob([payload], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -1770,7 +1883,7 @@ function setInspectorOpen(open) {
 // ---------- Wire Controls ----------
 el('undoBtn').onclick = undo;
 el('redoBtn').onclick = redo;
-el('projectBtn').onclick = () => projectDialog.showModal();
+el('projectBtn').onclick = () => { showCopies(); projectDialog.showModal(); };
 el('exportBtn').onclick = () => {
   stopPlayback();
   syncVideoFormatUI();
@@ -1901,7 +2014,7 @@ el('doExportVideoBtn').onclick = exportVideo;
 el('doExportPngBtn').onclick = exportCurrentPng;
 el('doExportSheetBtn').onclick = exportSpriteSheet;
 
-el('saveBackupBtn').onclick = downloadBackupJson;
+el('saveBackupBtn').onclick = () => downloadBackupJson();
 el('loadBackupBtn').onclick = () => el('backupFileInput').click();
 el('backupFileInput').onchange = e => {
   const file = e.target.files?.[0];
