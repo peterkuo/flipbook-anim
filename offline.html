@@ -1492,6 +1492,14 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     scroll-behavior: auto !important;
   }
 }
+
+.zoom-pill { overflow: visible; }
+.zoom-pill .hud-btn { position: relative; min-width: 46px; }
+.zoom-pill .hud-btn::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 23px) 0;
+}
 </style>
 </head>
 <body>
@@ -1933,7 +1941,7 @@ SOFTWARE.</pre></details>
 
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';

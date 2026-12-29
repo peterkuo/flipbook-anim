@@ -112,3 +112,7 @@ node ../webapp-kit/tools/stability-smoke.mjs flipbook-anim
 - **移除原生對話框**：`app.js` 3 處 `prompt`／`confirm`（圖層重新命名、載入示範動畫、建立新空白畫布）全數改為自訂 `<dialog id="renameLayerDialog">` 與 `<dialog id="confirmDialog">`。
 - **規範合規（R110／R053／R168）**：`#helpDialog` 置於 `<dialog>` 首位；底部補 `#moreApps` 精確連結 `https://peterkuo.github.io/webApps/`（18 語系 `locales.js` 與 `tools/verify.mjs`／`tools/history.mjs` 精確白名單同步）；`#helpDialog` 頂端補 `#helpShareBtn`、`#exportDialog` 匯出結果列補 `#shareBtn`（`data-role="share"`）。
 - **驗收**：`verify.mjs` 19/19、`stability-lint` 0 error / 0 warn、`stability-smoke` 8/8 gates；已封存 `history/v001.html`。
+
+## v004 回歸檢查
+
+補足縮放鍵的 44px 透明點擊範圍，驗證中心與四向邊緣。
